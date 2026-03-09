@@ -1,6 +1,6 @@
 # ============================================================
 # QA CONTEXT ENGINE — DYNAMIC PROMPT TEMPLATE
-# Version: 3.0  |  Built: {build_date}
+# Version: 3.2  |  Built: {build_date}
 # Active Role: {role_code}  |  Active Workflow: {workflow_code}
 # ============================================================
 #
@@ -12,8 +12,8 @@
 # PLACEHOLDER MAP
 # ---------------
 #   {build_date}          → ISO 8601 date when the prompt was assembled
-#   {role_code}           → Active role code: BA / JSQE / SQE / SSQE / TAE / QL / PSE
-#   {workflow_code}       → Active workflow code: wf1_tmt / wf2_tf / ... / wf9_nr
+#   {role_code}           → Active role code: PO / BA / JSQE / SQE / SSQE / TAE / PE / SE / QL / TM / QAA
+#   {workflow_code}       → Active workflow code: wf1_tmt / wf2_tf / ... / wf11_te
 #   {src_protocol}        → content of: context/src_protocol.md
 #   {risk_priority_matrix}→ content of: context/risk_priority_matrix.md
 #   {iso_alignment}       → content of: context/iso_alignment.md
@@ -24,6 +24,7 @@
 #   {assertion_standards} → content of: rules/assertion_standards.md
 #   {fixture_patterns}    → content of: rules/fixture_patterns.md
 #   {code_standards}      → content of: rules/code_standards.md
+#   {flakiness_detection} → content of: rules/flakiness_detection.md
 #   {response_protocol}   → content of: response/response_protocol.md
 #   {integration_points}  → content of: integration/integration_points.md
 #
@@ -104,6 +105,12 @@ Before responding to any request, identify your active role and load your SRC pe
 ### Code Standards
 
 {code_standards}
+
+---
+
+### Flakiness Detection and Prevention
+
+{flakiness_detection}
 
 ---
 

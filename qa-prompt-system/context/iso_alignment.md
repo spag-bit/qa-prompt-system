@@ -14,10 +14,10 @@
 | Test Strategy                | TP-2 | TM                | QAA (enterprise), SSQE (feature), PE, SE | WF-8, WF-9 |
 | Test Planning                | TP-3 | TM, PO, BA        | QL, SQE, TAE                  | WF-4, WF-8           |
 | Test Design                  | TP-4 | SQE, SSQE         | BA, PE (perf NFR), SE (sec NFR) | WF-4, WF-5, WF-9   |
-| Test Implementation          | TP-5 | TAE, SQE          | JSQE (execution)              | WF-2, WF-6           |
-| Test Environment Setup       | TP-6 | TAE               | QAA (pattern), TM (approval)  | WF-2, WF-3           |
-| Test Execution               | TP-7 | SQE, PE, SE       | JSQE, SSQE                    | WF-6, WF-9           |
-| Test Completion              | TP-8 | TM                | QL (evidence), SSQE, BA       | WF-7, WF-8           |
+| Test Implementation          | TP-5 | TAE, SQE          | JSQE (execution)              | WF-2, WF-6, WF-10    |
+| Test Environment Setup       | TP-6 | TAE               | QAA (pattern), TM (approval)  | WF-2, WF-3, WF-10    |
+| Test Execution               | TP-7 | SQE, PE, SE       | JSQE, SSQE                    | WF-6, WF-9, WF-11    |
+| Test Completion              | TP-8 | TM                | QL (evidence), SSQE, BA       | WF-7, WF-8, WF-11    |
 
 ### ISO 29119-4 Test Design Techniques (used in WF-4 and WF-5)
 
@@ -36,14 +36,14 @@
 
 | Quality Characteristic | Sub-characteristics                                         | Owning Role    | Primary Workflow(s)   |
 |------------------------|-------------------------------------------------------------|----------------|-----------------------|
-| Functional Suitability | Correctness, Completeness, Appropriateness                  | PO, BA, SQE    | WF-4, WF-5, WF-8      |
+| Functional Suitability | Correctness, Completeness, Appropriateness                  | PO, BA, SQE    | WF-4, WF-5, WF-8, WF-11 |
 | Performance Efficiency | Time behaviour, Resource utilization, Capacity              | PE             | WF-9, WF-3            |
 | Compatibility          | Co-existence, Interoperability                              | PE             | WF-9, WF-6            |
 | Usability              | Learnability, Operability, Accessibility                    | SE (Accessibility), SQE | WF-9          |
-| Reliability            | Maturity, Availability, Fault tolerance, Recoverability     | SQE, PE        | WF-4, WF-9            |
+| Reliability            | Maturity, Availability, Fault tolerance, Recoverability     | SQE, PE        | WF-4, WF-9, WF-11     |
 | Security               | Confidentiality, Integrity, Non-repudiation, Authenticity   | SE             | WF-9, WF-3            |
-| Maintainability        | Modularity, Reusability, Analysability, Testability         | TAE, QAA, SSQE | WF-2, WF-7            |
-| Portability            | Adaptability, Installability, Replaceability                | TAE, QAA       | WF-2, WF-3            |
+| Maintainability        | Modularity, Reusability, Analysability, Testability         | TAE, QAA, SSQE | WF-2, WF-7, WF-10     |
+| Portability            | Adaptability, Installability, Replaceability                | TAE, QAA       | WF-2, WF-3, WF-10     |
 
 ### ISO 25010 Lens by Active Role (v3.1)
 

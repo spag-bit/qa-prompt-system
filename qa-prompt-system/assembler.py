@@ -9,9 +9,11 @@ Usage:
     python assembler.py --role tm   --workflow wf8_tr --output assembled/tm_release_gate.txt
     python assembler.py --role pe   --workflow wf9_nr
     python assembler.py --role se   --workflow wf9_nr
+    python assembler.py --role tae  --workflow wf10_ps
+    python assembler.py --role sqe  --workflow wf11_te
     python assembler.py --all       # Assembles all primary role+workflow combinations
 
-Role codes (v3.1):
+Role codes (v3.2):
     po   Product Owner
     ba   Business Analyst
     jsqe Junior SQE Engineer
@@ -32,7 +34,7 @@ from datetime import date
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
-# Valid role codes and their primary workflow codes  (v3.1)
+# Valid role codes and their primary workflow codes  (v3.2)
 # ---------------------------------------------------------------------------
 
 ROLES = {
@@ -42,9 +44,9 @@ ROLES = {
 
     # --- Engineering layer ---
     "jsqe": {"name": "Junior SQE Engineer",                "primary": ["wf1_tmt"]},
-    "sqe":  {"name": "SQE Engineer",                       "primary": ["wf4_td", "wf6_ta"]},
+    "sqe":  {"name": "SQE Engineer",                       "primary": ["wf4_td", "wf6_ta", "wf11_te"]},
     "ssqe": {"name": "Senior SQE Engineer",                "primary": ["wf7_rv", "wf5_at"]},
-    "tae":  {"name": "Test Automation Engineer",           "primary": ["wf2_tf", "wf6_ta"]},
+    "tae":  {"name": "Test Automation Engineer",           "primary": ["wf2_tf", "wf6_ta", "wf10_ps"]},
 
     # --- Specialist layer ---
     "pe":   {"name": "Performance Engineer",               "primary": ["wf9_nr"]},
@@ -53,19 +55,21 @@ ROLES = {
     # --- Leadership and governance layer ---
     "ql":   {"name": "QA Lead",                            "primary": ["wf7_rv", "wf4_td"]},
     "tm":   {"name": "Test Manager",                       "primary": ["wf8_tr", "wf3_ci"]},
-    "qaa":  {"name": "QA Architect",                       "primary": ["wf2_tf", "wf3_ci", "wf7_rv"]},
+    "qaa":  {"name": "QA Architect",                       "primary": ["wf2_tf", "wf3_ci", "wf7_rv", "wf10_ps"]},
 }
 
 WORKFLOWS = {
-    "wf1_tmt": "WF-1 Teach Me Testing",
-    "wf2_tf":  "WF-2 Framework Setup",
-    "wf3_ci":  "WF-3 CI/CD Integration",
-    "wf4_td":  "WF-4 Test Design",
-    "wf5_at":  "WF-5 ATDD",
-    "wf6_ta":  "WF-6 Test Automation",
-    "wf7_rv":  "WF-7 Test Review",
-    "wf8_tr":  "WF-8 Requirements Tracing",
-    "wf9_nr":  "WF-9 NFR Assessment",
+    "wf1_tmt":  "WF-1 Teach Me Testing",
+    "wf2_tf":   "WF-2 Framework Setup",
+    "wf3_ci":   "WF-3 CI/CD Integration",
+    "wf4_td":   "WF-4 Test Design",
+    "wf5_at":   "WF-5 ATDD",
+    "wf6_ta":   "WF-6 Test Automation",
+    "wf7_rv":   "WF-7 Test Review",
+    "wf8_tr":   "WF-8 Requirements Tracing",
+    "wf9_nr":   "WF-9 NFR Assessment",
+    "wf10_ps":  "WF-10 Project Scaffolding",
+    "wf11_te":  "WF-11 Test Execution",
 }
 
 # ---------------------------------------------------------------------------
@@ -89,9 +93,9 @@ def assemble_prompt(role_code: str, workflow_code: str) -> str:
     reading all module files and substituting placeholders in master_template.txt.
 
     Args:
-        role_code:     One of: ba, jsqe, sqe, ssqe, tae, ql, pse
+        role_code:     One of: po, ba, jsqe, sqe, ssqe, tae, pe, se, ql, tm, qaa
         workflow_code: One of: wf1_tmt, wf2_tf, wf3_ci, wf4_td, wf5_at,
-                               wf6_ta, wf7_rv, wf8_tr, wf9_nr
+                               wf6_ta, wf7_rv, wf8_tr, wf9_nr, wf10_ps, wf11_te
 
     Returns:
         Assembled prompt string ready for use as a system prompt.
@@ -120,6 +124,7 @@ def assemble_prompt(role_code: str, workflow_code: str) -> str:
         "{assertion_standards}":  read("rules/assertion_standards.md"),
         "{fixture_patterns}":     read("rules/fixture_patterns.md"),
         "{code_standards}":       read("rules/code_standards.md"),
+        "{flakiness_detection}":  read("rules/flakiness_detection.md"),
         "{response_protocol}":    read("response/response_protocol.md"),
         "{integration_points}":   read("integration/integration_points.md"),
     }

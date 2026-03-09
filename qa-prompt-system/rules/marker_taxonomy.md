@@ -22,8 +22,13 @@ markers =
     unit:         Unit tests — no external dependencies allowed
     integration:  Integration tests — may touch real services or DB
     e2e:          End-to-end tests — full user journey
-    nfr:          Non-functional requirement tests — owned by PSE
-    flaky:        Known flaky test — quarantined pending investigation and fix
+    nfr:          Non-functional requirement tests — owned by PE/SE
+    contract:     Contract tests — consumer-driven API boundary validation
+    visual:       Visual regression tests — screenshot comparison against baseline
+    performance:  Performance tests — response time, throughput, resource usage
+    security:     Security tests — OWASP, dependency audit, static analysis
+    accessibility: Accessibility tests — WCAG 2.1/2.2 AA compliance
+    flaky:        Known flaky test — quarantined pending investigation and fix (see rules/flakiness_detection.md)
 ```
 
 ## Marker Combination Rules
@@ -58,7 +63,12 @@ def test_search_autocomplete_renders_within_500ms():
 | `integration` | Stage 3: Integration | Every PR                   | SQE         |
 | `smoke`       | Stage 4: E2E       | Every PR (fast gate)         | SQE         |
 | `e2e`         | Stage 4: E2E       | Every PR + nightly           | SQE         |
-| `nfr`         | Stage 5–6: NFR     | Nightly + release candidate  | PSE         |
+| `nfr`         | Stage 5–6: NFR     | Nightly + release candidate  | PE / SE     |
+| `contract`    | Stage 3: Integration | Every PR                   | SQE / TAE   |
+| `performance` | Stage 5: Performance | Nightly + release candidate| PE          |
+| `security`    | Stage 6: Security  | Every PR + nightly           | SE          |
+| `visual`      | Stage 4: E2E       | Every PR (P0 journeys)       | SQE         |
+| `accessibility`| Stage 4: E2E      | Every PR + nightly           | SE          |
 | `regression`  | Stage 4: Full E2E  | Nightly + release candidate  | SQE         |
 | `flaky`       | Quarantine suite   | Excluded from all CI stages  | TAE (fix)   |
 
@@ -66,6 +76,7 @@ def test_search_autocomplete_renders_within_500ms():
 
 During test review (WF-7), SSQE checks:
 - Every test carries at least one priority marker (`p0`–`p3`)
-- Every test carries at least one category marker (`ui`, `api`, `unit`, `integration`, `e2e`, `nfr`)
-- No `p0` test is tagged `flaky` — flaky P0 tests are immediate escalation to QL
+- Every test carries at least one category marker (`ui`, `api`, `unit`, `integration`, `e2e`, `nfr`, `contract`, `visual`, `performance`, `security`, `accessibility`)
+- No `p0` test is tagged `flaky` — flaky P0 tests are immediate escalation to QL (see `rules/flakiness_detection.md`)
 - `flaky` tests have a linked bug ID in the docstring
+- `flaky` tests must be tracked in the Quarantine Register (see `rules/flakiness_detection.md`)
