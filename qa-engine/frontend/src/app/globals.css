@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/*
+ * QA Context Engine — Professional Theme
+ *
+ * Design principle: Clean, minimal, professional (Linear/Vercel aesthetic).
+ * No flashy gradients, no neon colours — subtle, readable, and focused.
+ */
+
+@theme {
+  /* Neutral scale — slate-based for professional feel */
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+
+  /* Primary — deep blue (professional, not flashy) */
+  --color-primary: #1e40af;
+  --color-primary-foreground: #f8fafc;
+
+  /* Secondary — muted slate */
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #1e293b;
+
+  /* Muted — subtle backgrounds */
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+
+  /* Accent — light hover state */
+  --color-accent: #e2e8f0;
+  --color-accent-foreground: #1e293b;
+
+  /* Destructive — for delete actions */
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #fef2f2;
+
+  /* Borders and inputs */
+  --color-border: #e2e8f0;
+  --color-input: #e2e8f0;
+  --color-ring: #1e40af;
+
+  /* Priority tag colours */
+  --color-p0: #dc2626;
+  --color-p1: #ea580c;
+  --color-p2: #ca8a04;
+  --color-p3: #16a34a;
+
+  /* Status colours */
+  --color-success: #16a34a;
+  --color-warning: #ca8a04;
+  --color-error: #dc2626;
+  --color-info: #2563eb;
+
+  /* Sidebar */
+  --color-sidebar: #f8fafc;
+  --color-sidebar-foreground: #334155;
+  --color-sidebar-active: #1e40af;
+  --color-sidebar-active-foreground: #ffffff;
+
+  /* Border radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+/*
+ * Dark theme — activated via .dark class on <html>
+ */
+.dark {
+  --color-background: #0f172a;
+  --color-foreground: #f1f5f9;
+  --color-card: #1e293b;
+  --color-card-foreground: #f1f5f9;
+  --color-popover: #1e293b;
+  --color-popover-foreground: #f1f5f9;
+
+  --color-primary: #3b82f6;
+  --color-primary-foreground: #0f172a;
+
+  --color-secondary: #1e293b;
+  --color-secondary-foreground: #cbd5e1;
+
+  --color-muted: #1e293b;
+  --color-muted-foreground: #94a3b8;
+
+  --color-accent: #334155;
+  --color-accent-foreground: #cbd5e1;
+
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fef2f2;
+
+  --color-border: #334155;
+  --color-input: #334155;
+  --color-ring: #3b82f6;
+
+  --color-sidebar: #0f172a;
+  --color-sidebar-foreground: #94a3b8;
+  --color-sidebar-active: #3b82f6;
+  --color-sidebar-active-foreground: #ffffff;
+}
+
+/* Base styles */
+body {
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted-foreground);
+}

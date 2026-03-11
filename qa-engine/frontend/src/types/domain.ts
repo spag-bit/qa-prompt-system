@@ -1,0 +1,64 @@
+/**
+ * Frontend domain types — mirrors backend API response shapes.
+ */
+
+export interface Module {
+  id: string;
+  category: string;
+  slug: string;
+  name: string;
+  content: string;
+  filePath: string;
+  version: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ModuleVersion {
+  id: string;
+  moduleId: string;
+  version: number;
+  content: string;
+  changeSummary: string | null;
+  createdAt: string;
+}
+
+export interface Session {
+  id: string;
+  title: string;
+  roleCode: string;
+  workflowCode: string;
+  status: "active" | "archived";
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Message {
+  id: string;
+  sessionId: string;
+  role: "user" | "assistant";
+  content: string;
+  tokenCount: number | null;
+  createdAt: string;
+}
+
+export interface AssemblyResult {
+  content: string;
+  tokenEstimate: number;
+  hash: string;
+}
+
+export interface IntegrationConfig {
+  id: string;
+  provider: "jira" | "jenkins" | "gitlab" | "github";
+  name: string;
+  baseUrl: string;
+  projectKey: string | null;
+  isActive: boolean;
+  lastSyncedAt: string | null;
+  status: "connected" | "disconnected" | "error";
+  createdAt: string;
+  updatedAt: string;
+}

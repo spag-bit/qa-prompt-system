@@ -1,0 +1,83 @@
+/**
+ * QA Context Engine — Fastify API Server
+ *
+ * Entry point: registers plugins, routes, and starts the server.
+ *
+ * Architecture:
+ *   Plugins  → CORS, Database, Error Handler
+ *   Routes   → Health, Modules, Assembly, Sessions, Chat, Settings, Integrations, Export
+ *   Config   → Environment variable validation via @fastify/env
+ */
+
+import Fastify from "fastify";
+import fastifyEnv from "@fastify/env";
+import { EnvSchema } from "./config.js";
+import corsPlugin from "./plugins/cors.js";
+import databasePlugin from "./plugins/database.js";
+import errorHandlerPlugin from "./plugins/error-handler.js";
+import healthRoutes from "./routes/health/index.js";
+
+/**
+ * Build and configure the Fastify server instance.
+ *
+ * @returns Configured Fastify instance (not yet listening).
+ */
+async function buildServer() {
+  const server = Fastify({
+    logger: {
+      level: process.env.NODE_ENV === "production" ? "info" : "debug",
+      transport:
+        process.env.NODE_ENV !== "production"
+          ? { target: "pino-pretty", options: { colorize: true } }
+          : undefined,
+    },
+  });
+
+  // ── Environment validation ──
+  await server.register(fastifyEnv, {
+    schema: EnvSchema,
+    dotenv: true,
+  });
+
+  // ── Plugins ──
+  await server.register(errorHandlerPlugin);
+  await server.register(databasePlugin);
+  await server.register(corsPlugin);
+
+  // ── Routes ──
+  await server.register(healthRoutes);
+
+  // Phase 2+ routes will be registered here:
+  // await server.register(moduleRoutes);
+  // await server.register(assemblyRoutes);
+  // await server.register(sessionRoutes);
+  // await server.register(chatRoutes);
+  // await server.register(settingsRoutes);
+  // await server.register(integrationRoutes);
+  // await server.register(exportRoutes);
+
+  return server;
+}
+
+/**
+ * Start the server.
+ */
+async function start(): Promise<void> {
+  const server = await buildServer();
+
+  try {
+    const address = await server.listen({
+      host: server.config.HOST,
+      port: server.config.PORT,
+    });
+
+    server.log.info(`🚀 QA Context Engine API running at ${address}`);
+    server.log.info(`   Environment: ${server.config.NODE_ENV}`);
+    server.log.info(`   Health check: ${address}/api/health`);
+  } catch (error) {
+    server.log.fatal(error, "Failed to start server");
+    process.exit(1);
+  }
+}
+
+start();

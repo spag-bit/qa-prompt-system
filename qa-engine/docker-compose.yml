@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: qa-engine-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: qa_engine
+      POSTGRES_USER: qa_user
+      POSTGRES_PASSWORD: qa_local_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa_user -d qa_engine"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: qa-engine-backend
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATABASE_URL: postgresql://qa_user:qa_local_password@db:5432/qa_engine
+      APP_ENCRYPTION_SECRET: local-dev-secret-change-in-prod-minimum-32-chars
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/src
+          target: /app/src
+
+  frontend:
+    build: ./frontend
+    container_name: qa-engine-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
