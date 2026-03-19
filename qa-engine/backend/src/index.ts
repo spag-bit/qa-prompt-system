@@ -16,6 +16,10 @@ import corsPlugin from "./plugins/cors.js";
 import databasePlugin from "./plugins/database.js";
 import errorHandlerPlugin from "./plugins/error-handler.js";
 import healthRoutes from "./routes/health/index.js";
+import moduleRoutes from "./routes/modules/index.js";
+import assemblyRoutes from "./routes/assembly/index.js";
+import settingsRoutes from "./routes/settings/index.js";
+import sessionRoutes from "./routes/sessions/index.js";
 
 /**
  * Build and configure the Fastify server instance.
@@ -47,12 +51,14 @@ async function buildServer() {
   // ── Routes ──
   await server.register(healthRoutes);
 
-  // Phase 2+ routes will be registered here:
-  // await server.register(moduleRoutes);
-  // await server.register(assemblyRoutes);
-  // await server.register(sessionRoutes);
+  await server.register(moduleRoutes);
+  await server.register(assemblyRoutes);
+
+  await server.register(settingsRoutes);
+  await server.register(sessionRoutes);
+
+  // Phase 4+ routes will be registered here:
   // await server.register(chatRoutes);
-  // await server.register(settingsRoutes);
   // await server.register(integrationRoutes);
   // await server.register(exportRoutes);
 

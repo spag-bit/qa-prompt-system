@@ -1,21 +1,82 @@
 "use client";
 
 /**
- * New Session page — role + workflow selector → start session.
+ * New Session page — role + workflow selector → create session → redirect to chat.
  *
- * Phase 1: Selector UI with dropdowns.
- * Phase 4: Full implementation with session creation and redirect to chat.
+ * Creates a session via POST /api/sessions (auto-assembles system prompt)
+ * and redirects to /session/[id] for the chat view.
  */
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { ROLES, WORKFLOWS, getRolesGrouped, ROLE_GROUP_ORDER } from "@/lib/constants";
+import { api, ApiRequestError } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { Loader2, Play, Zap } from "lucide-react";
+
+interface SessionResponse {
+  data: {
+    id: string;
+    title: string;
+    roleCode: string;
+    workflowCode: string;
+  };
+}
+
+interface SettingsResponse {
+  data: Array<{ key: string; value: string }>;
+}
 
 export default function NewSessionPage() {
+  const router = useRouter();
   const [selectedRole, setSelectedRole] = useState("");
   const [selectedWorkflow, setSelectedWorkflow] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const groupedRoles = getRolesGrouped();
   const roleInfo = selectedRole ? ROLES[selectedRole] : null;
+
+  // Load default preferences from settings
+  useEffect(() => {
+    async function loadDefaults() {
+      try {
+        const response = await api.get("settings").json<SettingsResponse>();
+        for (const setting of response.data) {
+          if (setting.key === "default_role" && setting.value) {
+            setSelectedRole(setting.value);
+          } else if (setting.key === "default_workflow" && setting.value) {
+            setSelectedWorkflow(setting.value);
+          }
+        }
+      } catch {
+        // Settings not yet created — that's fine
+      }
+    }
+    loadDefaults();
+  }, []);
+
+  const handleStartSession = useCallback(async () => {
+    if (!selectedRole || !selectedWorkflow) return;
+
+    setIsCreating(true);
+    setError(null);
+
+    try {
+      const response = await api
+        .post("sessions", {
+          json: { roleCode: selectedRole, workflowCode: selectedWorkflow },
+        })
+        .json<SessionResponse>();
+
+      router.push(`/session/${response.data.id}`);
+    } catch (err) {
+      const message =
+        err instanceof ApiRequestError ? err.message : "Failed to create session";
+      setError(message);
+      setIsCreating(false);
+    }
+  }, [selectedRole, selectedWorkflow, router]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
@@ -29,14 +90,13 @@ export default function NewSessionPage() {
 
       {/* Role selector */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-foreground">
-          Active Role
-        </label>
+        <label className="text-sm font-medium text-foreground">Active Role</label>
         <select
           value={selectedRole}
           onChange={(e) => {
             setSelectedRole(e.target.value);
             setSelectedWorkflow("");
+            setError(null);
           }}
           className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
         >
@@ -53,24 +113,23 @@ export default function NewSessionPage() {
         </select>
         {roleInfo && (
           <p className="text-xs text-muted-foreground">
-            Primary workflows:{" "}
-            {roleInfo.primary.map((wf) => WORKFLOWS[wf]).join(", ")}
+            Primary workflows: {roleInfo.primary.map((wf) => WORKFLOWS[wf]).join(", ")}
           </p>
         )}
       </div>
 
       {/* Workflow selector */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-foreground">
-          Active Workflow
-        </label>
+        <label className="text-sm font-medium text-foreground">Active Workflow</label>
         <select
           value={selectedWorkflow}
-          onChange={(e) => setSelectedWorkflow(e.target.value)}
+          onChange={(e) => {
+            setSelectedWorkflow(e.target.value);
+            setError(null);
+          }}
           className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
         >
           <option value="">Select a workflow...</option>
-          {/* Primary workflows first (if role selected) */}
           {roleInfo && roleInfo.primary.length > 0 && (
             <optgroup label="Primary (recommended)">
               {roleInfo.primary.map((code) => (
@@ -80,7 +139,6 @@ export default function NewSessionPage() {
               ))}
             </optgroup>
           )}
-          {/* All workflows */}
           <optgroup label={roleInfo ? "All workflows" : "Workflows"}>
             {Object.entries(WORKFLOWS)
               .filter(([code]) => !roleInfo?.primary.includes(code))
@@ -93,12 +151,30 @@ export default function NewSessionPage() {
         </select>
       </div>
 
+      {/* Error */}
+      {error && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
       {/* Start session button */}
       <button
-        disabled={!selectedRole || !selectedWorkflow}
-        className="w-full rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+        onClick={handleStartSession}
+        disabled={!selectedRole || !selectedWorkflow || isCreating}
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Start Session
+        {isCreating ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Creating session...
+          </>
+        ) : (
+          <>
+            <Play className="h-4 w-4" />
+            Start Session
+          </>
+        )}
       </button>
 
       {/* Preview of selected combination */}
@@ -118,14 +194,25 @@ export default function NewSessionPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Primary match</span>
-              <span className="font-medium">
-                {roleInfo?.primary.includes(selectedWorkflow) ? "Yes" : "No (cross-role)"}
+              <span
+                className={cn(
+                  "flex items-center gap-1 font-medium",
+                  roleInfo?.primary.includes(selectedWorkflow)
+                    ? "text-success"
+                    : "text-muted-foreground"
+                )}
+              >
+                {roleInfo?.primary.includes(selectedWorkflow) ? (
+                  <>
+                    <Zap className="h-3 w-3" />
+                    Yes
+                  </>
+                ) : (
+                  "No (cross-role)"
+                )}
               </span>
             </div>
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            Chat streaming will be available in Phase 4.
-          </p>
         </div>
       )}
     </div>
