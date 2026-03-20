@@ -20,6 +20,8 @@ import moduleRoutes from "./routes/modules/index.js";
 import assemblyRoutes from "./routes/assembly/index.js";
 import settingsRoutes from "./routes/settings/index.js";
 import sessionRoutes from "./routes/sessions/index.js";
+import chatRoutes from "./routes/chat/index.js";
+import dashboardRoutes from "./routes/dashboard/index.js";
 
 /**
  * Build and configure the Fastify server instance.
@@ -43,6 +45,23 @@ async function buildServer() {
     dotenv: true,
   });
 
+  // Allow empty body with application/json content-type (e.g. DELETE requests)
+  server.addContentTypeParser(
+    "application/json",
+    { parseAs: "string" },
+    (_req: unknown, body: string, done: (err: Error | null, result?: unknown) => void) => {
+      if (!body || body.trim() === "") {
+        done(null, undefined);
+        return;
+      }
+      try {
+        done(null, JSON.parse(body));
+      } catch (err) {
+        done(err as Error, undefined);
+      }
+    }
+  );
+
   // ── Plugins ──
   await server.register(errorHandlerPlugin);
   await server.register(databasePlugin);
@@ -57,8 +76,10 @@ async function buildServer() {
   await server.register(settingsRoutes);
   await server.register(sessionRoutes);
 
-  // Phase 4+ routes will be registered here:
-  // await server.register(chatRoutes);
+  await server.register(chatRoutes);
+  await server.register(dashboardRoutes);
+
+  // Phase 6+ routes will be registered here:
   // await server.register(integrationRoutes);
   // await server.register(exportRoutes);
 

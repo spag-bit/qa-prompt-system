@@ -33,6 +33,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/src:/app/src
+      - ../qa-prompt-system:/qa-prompt-system:ro
     develop:
       watch:
         - action: sync

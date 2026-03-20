@@ -40,9 +40,6 @@ export class ApiRequestError extends Error {
  */
 export const api = ky.create({
   prefixUrl: `${API_BASE_URL}/api`,
-  headers: {
-    "Content-Type": "application/json",
-  },
   timeout: 30_000,
   hooks: {
     beforeError: [
