@@ -24,8 +24,6 @@ import {
   index,
   uniqueIndex,
   jsonb,
-  decimal,
-  real,
 } from "drizzle-orm/pg-core";
 
 // ──────────────────────────────────────────────

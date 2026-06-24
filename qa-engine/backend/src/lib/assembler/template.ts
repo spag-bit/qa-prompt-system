@@ -10,7 +10,6 @@
  */
 
 import type { RoleCode, WorkflowCode } from "./types.js";
-import { WORKFLOWS } from "./workflows.js";
 
 /**
  * The 16 placeholder keys used in master_template.txt.
@@ -36,6 +35,29 @@ export interface PlaceholderSources {
   integrationPoints: string;
 }
 
+/** The module-backed placeholder keys (everything except computed values). */
+export type ModulePlaceholderKey =
+  | "srcProtocol"
+  | "riskPriorityMatrix"
+  | "isoAlignment"
+  | "persona"
+  | "activeWorkflow"
+  | "namingConventions"
+  | "markerTaxonomy"
+  | "assertionStandards"
+  | "fixturePatterns"
+  | "codeStandards"
+  | "flakinessDetection"
+  | "responseProtocol"
+  | "integrationPoints";
+
+/** A resolved module reference (where to find its content). */
+export interface ModuleRef {
+  category: string;
+  slug: string;
+  filePath: string;
+}
+
 /**
  * Module path mapping — maps placeholder keys to filesystem paths.
  *
@@ -46,7 +68,7 @@ export interface PlaceholderSources {
 export function getModulePathMap(
   roleCode: RoleCode,
   workflowCode: WorkflowCode
-): Record<string, { category: string; slug: string; filePath: string }> {
+): Record<ModulePlaceholderKey, ModuleRef> {
   return {
     srcProtocol:         { category: "context",     slug: "src_protocol",          filePath: "context/src_protocol.md" },
     riskPriorityMatrix:  { category: "context",     slug: "risk_priority_matrix",  filePath: "context/risk_priority_matrix.md" },

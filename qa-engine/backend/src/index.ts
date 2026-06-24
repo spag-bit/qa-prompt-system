@@ -22,6 +22,8 @@ import settingsRoutes from "./routes/settings/index.js";
 import sessionRoutes from "./routes/sessions/index.js";
 import chatRoutes from "./routes/chat/index.js";
 import dashboardRoutes from "./routes/dashboard/index.js";
+import integrationRoutes from "./routes/integrations/index.js";
+import exportRoutes from "./routes/export/index.js";
 
 /**
  * Build and configure the Fastify server instance.
@@ -79,9 +81,8 @@ async function buildServer() {
   await server.register(chatRoutes);
   await server.register(dashboardRoutes);
 
-  // Phase 6+ routes will be registered here:
-  // await server.register(integrationRoutes);
-  // await server.register(exportRoutes);
+  await server.register(integrationRoutes);
+  await server.register(exportRoutes);
 
   return server;
 }

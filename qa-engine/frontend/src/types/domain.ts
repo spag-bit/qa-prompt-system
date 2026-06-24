@@ -56,9 +56,41 @@ export interface IntegrationConfig {
   name: string;
   baseUrl: string;
   projectKey: string | null;
+  extraConfig?: Record<string, unknown>;
   isActive: boolean;
   lastSyncedAt: string | null;
   status: "connected" | "disconnected" | "error";
+  hasToken?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Supported provider + whether its adapter is implemented. */
+export interface ProviderInfo {
+  provider: "jira" | "jenkins" | "gitlab" | "github";
+  implemented: boolean;
+}
+
+/** Result of a connection-health check. */
+export interface TestConnectionResult {
+  ok: boolean;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+/** Result of a sync run. */
+export interface SyncResult {
+  itemsSynced: number;
+  summary: string;
+  details?: Record<string, unknown>;
+}
+
+/** A row from the integration sync audit log. */
+export interface SyncLogEntry {
+  id: string;
+  integrationId: string;
+  action: string;
+  status: "success" | "error";
+  details: unknown;
+  createdAt: string;
 }
