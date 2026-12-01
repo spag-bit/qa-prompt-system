@@ -6,6 +6,7 @@
  */
 
 import type { ModuleCategory, SessionStatus, MessageRole, IntegrationProvider, IntegrationStatus } from "../lib/constants.js";
+import type { AiProvider } from "../lib/ai-providers.js";
 
 /** A module record (persona, workflow, rule, etc.). */
 export interface Module {
@@ -38,6 +39,8 @@ export interface Session {
   roleCode: string;
   workflowCode: string;
   systemPrompt: string;
+  aiProvider: AiProvider;
+  aiModel: string;
   status: SessionStatus;
   messageCount: number;
   createdAt: Date;

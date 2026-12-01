@@ -12,8 +12,8 @@
 
 import type { FastifyInstance } from "fastify";
 import { Type } from "@sinclair/typebox";
-import { eq, and, desc, asc, sql, ilike, gt } from "drizzle-orm";
-import { sessions, messages } from "../../db/schema.js";
+import { eq, and, desc, asc, sql, ilike, gt, inArray } from "drizzle-orm";
+import { sessions, messages, settings } from "../../db/schema.js";
 import { NotFoundError, ValidationError } from "../../lib/errors.js";
 import {
   SESSION_STATUSES,
@@ -24,6 +24,7 @@ import { assemblePrompt } from "../../services/assembler.js";
 import { ROLES } from "../../lib/assembler/roles.js";
 import { WORKFLOWS } from "../../lib/assembler/workflows.js";
 import { isValidRoleCode, isValidWorkflowCode } from "../../lib/assembler/types.js";
+import { AI_PROVIDERS, isAiProvider } from "../../lib/ai-providers.js";
 
 export default async function sessionRoutes(fastify: FastifyInstance): Promise<void> {
   /**
@@ -121,14 +122,18 @@ export default async function sessionRoutes(fastify: FastifyInstance): Promise<v
           roleCode: Type.String(),
           workflowCode: Type.String(),
           title: Type.Optional(Type.String({ maxLength: 255 })),
+          aiProvider: Type.Optional(Type.String({ minLength: 1, maxLength: 30 })),
+          aiModel: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
         }),
       },
     },
     async (request, reply) => {
-      const { roleCode, workflowCode, title } = request.body as {
+      const { roleCode, workflowCode, title, aiProvider, aiModel } = request.body as {
         roleCode: string;
         workflowCode: string;
         title?: string;
+        aiProvider?: string;
+        aiModel?: string;
       };
 
       const normalizedRole = roleCode.toLowerCase();
@@ -139,6 +144,30 @@ export default async function sessionRoutes(fastify: FastifyInstance): Promise<v
       }
       if (!isValidWorkflowCode(normalizedWorkflow)) {
         throw new ValidationError(`Unknown workflow '${workflowCode}'`);
+      }
+
+      const aiSettings = await fastify.db
+        .select({ key: settings.key, value: settings.value })
+        .from(settings)
+        .where(inArray(settings.key, ["default_ai_provider", "default_ai_model"]));
+      const defaultProvider = aiSettings.find((setting) => setting.key === "default_ai_provider")?.value
+        ?? "anthropic";
+      const defaultModel = aiSettings.find((setting) => setting.key === "default_ai_model")?.value;
+      const normalizedAiProvider = (aiProvider ?? defaultProvider).toLowerCase();
+
+      if (!isAiProvider(normalizedAiProvider)) {
+        throw new ValidationError(`Unknown AI provider '${normalizedAiProvider}'`);
+      }
+
+      const selectedModel =
+        aiModel?.trim() ||
+        (normalizedAiProvider === defaultProvider
+          ? defaultModel
+          : AI_PROVIDERS[normalizedAiProvider].defaultModel);
+      if (!selectedModel) {
+        throw new ValidationError(
+          `Select a model for ${AI_PROVIDERS[normalizedAiProvider].label} before creating a session.`
+        );
       }
 
       // Auto-generate title if not provided
@@ -161,6 +190,8 @@ export default async function sessionRoutes(fastify: FastifyInstance): Promise<v
           roleCode: normalizedRole,
           workflowCode: normalizedWorkflow,
           systemPrompt,
+          aiProvider: normalizedAiProvider,
+          aiModel: selectedModel,
         })
         .returning();
 

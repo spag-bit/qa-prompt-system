@@ -20,12 +20,15 @@ import {
   Key,
   Palette,
   Sliders,
-  Eye,
-  EyeOff,
   Loader2,
   Check,
   AlertCircle,
 } from "lucide-react";
+import {
+  AI_PROVIDER_OPTIONS,
+  isAiProvider,
+  type AiProvider,
+} from "@/lib/ai-providers";
 
 interface Setting {
   id: string;
@@ -43,12 +46,19 @@ export default function SettingsPage() {
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
 
-  // API Key state
-  const [apiKey, setApiKey] = useState("");
-  const [currentApiKeyMasked, setCurrentApiKeyMasked] = useState<string | null>(null);
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [apiKeySaving, setApiKeySaving] = useState(false);
-  const [apiKeyMessage, setApiKeyMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiProvider, setAiProvider] = useState<AiProvider>("anthropic");
+  const [aiModel, setAiModel] = useState("claude-sonnet-4-20250514");
+  const [compatibleBaseUrl, setCompatibleBaseUrl] = useState("");
+  const [aiSettingsSaving, setAiSettingsSaving] = useState(false);
+  const [aiSettingsMessage, setAiSettingsMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [apiKeys, setApiKeys] = useState<Record<AiProvider, string>>({
+    anthropic: "",
+    openai: "",
+    google: "",
+    openai_compatible: "",
+  });
+  const [maskedApiKeys, setMaskedApiKeys] = useState<Partial<Record<AiProvider, string>>>({});
+  const [savingKeyFor, setSavingKeyFor] = useState<AiProvider | null>(null);
 
   // Default preferences state
   const [defaultRole, setDefaultRole] = useState("");
@@ -64,8 +74,20 @@ export default function SettingsPage() {
       try {
         const response = await api.get("settings").json<SettingsResponse>();
         for (const setting of response.data) {
-          if (setting.key === "anthropic_api_key") {
-            setCurrentApiKeyMasked(setting.value);
+          const providerForKey = AI_PROVIDER_OPTIONS.find(
+            (provider) => provider.apiKeySetting === setting.key
+          );
+          if (providerForKey) {
+            setMaskedApiKeys((current) => ({
+              ...current,
+              [providerForKey.id]: setting.value,
+            }));
+          } else if (setting.key === "default_ai_provider" && isAiProvider(setting.value)) {
+            setAiProvider(setting.value);
+          } else if (setting.key === "default_ai_model") {
+            setAiModel(setting.value);
+          } else if (setting.key === "openai_compatible_base_url") {
+            setCompatibleBaseUrl(setting.value);
           } else if (setting.key === "default_role") {
             setDefaultRole(setting.value);
           } else if (setting.key === "default_workflow") {
@@ -79,30 +101,63 @@ export default function SettingsPage() {
     loadSettings();
   }, []);
 
-  // Save API key
-  const handleSaveApiKey = useCallback(async () => {
-    if (!apiKey.trim()) return;
+  const handleSaveAiSettings = useCallback(async () => {
+    if (!aiModel.trim()) {
+      setAiSettingsMessage({ type: "error", text: "Enter a model name." });
+      return;
+    }
+    if (aiProvider === "openai_compatible" && !compatibleBaseUrl.trim()) {
+      setAiSettingsMessage({ type: "error", text: "Enter the OpenAI-compatible base URL." });
+      return;
+    }
 
-    setApiKeySaving(true);
-    setApiKeyMessage(null);
-
+    setAiSettingsSaving(true);
+    setAiSettingsMessage(null);
     try {
-      const response = await api
-        .put("settings/anthropic_api_key", { json: { value: apiKey.trim() } })
-        .json<{ data: Setting; message: string }>();
+      await api.put("settings/default_ai_provider", { json: { value: aiProvider } }).json();
+      await api.put("settings/default_ai_model", { json: { value: aiModel.trim() } }).json();
+      if (aiProvider === "openai_compatible") {
+        await api
+          .put("settings/openai_compatible_base_url", {
+            json: { value: compatibleBaseUrl.trim() },
+          })
+          .json();
+      }
+      setAiSettingsMessage({ type: "success", text: "Default AI provider settings saved" });
+      setTimeout(() => setAiSettingsMessage(null), 3000);
+    } catch (err) {
+      const message = err instanceof ApiRequestError ? err.message : "Failed to save AI settings";
+      setAiSettingsMessage({ type: "error", text: message });
+    } finally {
+      setAiSettingsSaving(false);
+    }
+  }, [aiProvider, aiModel, compatibleBaseUrl]);
 
-      setCurrentApiKeyMasked(response.data.value);
-      setApiKey("");
-      setShowApiKey(false);
-      setApiKeyMessage({ type: "success", text: "API key saved and encrypted" });
-      setTimeout(() => setApiKeyMessage(null), 3000);
+  const handleSaveApiKey = useCallback(async (provider: AiProvider) => {
+    const value = apiKeys[provider].trim();
+    if (!value) return;
+
+    setSavingKeyFor(provider);
+    setAiSettingsMessage(null);
+    try {
+      const providerOption = AI_PROVIDER_OPTIONS.find((option) => option.id === provider);
+      if (!providerOption) {
+        throw new Error(`Unknown AI provider '${provider}'.`);
+      }
+      const response = await api
+        .put(`settings/${providerOption.apiKeySetting}`, { json: { value } })
+        .json<{ data: Setting }>();
+      setMaskedApiKeys((current) => ({ ...current, [provider]: response.data.value }));
+      setApiKeys((current) => ({ ...current, [provider]: "" }));
+      setAiSettingsMessage({ type: "success", text: `${providerOption.label} key saved and encrypted` });
+      setTimeout(() => setAiSettingsMessage(null), 3000);
     } catch (err) {
       const message = err instanceof ApiRequestError ? err.message : "Failed to save API key";
-      setApiKeyMessage({ type: "error", text: message });
+      setAiSettingsMessage({ type: "error", text: message });
     } finally {
-      setApiKeySaving(false);
+      setSavingKeyFor(null);
     }
-  }, [apiKey]);
+  }, [apiKeys]);
 
   // Save default preferences
   const handleSaveDefaults = useCallback(async () => {
@@ -172,68 +227,119 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* API Key section */}
+      {/* AI provider settings */}
       <section className="rounded-xl border border-border bg-card p-6">
         <div className="flex items-center gap-3">
           <Key className="h-5 w-5 text-muted-foreground" />
-          <h2 className="text-base font-medium text-card-foreground">Anthropic API Key</h2>
+          <h2 className="text-base font-medium text-card-foreground">AI Provider</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Your API key is encrypted at rest using AES-256-GCM.
+          Choose a default provider and model. Sessions can override this when they are created.
         </p>
 
-        {currentApiKeyMasked && (
-          <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-            Current: <span className="font-mono">{currentApiKeyMasked}</span>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground">Default provider</label>
+            <select
+              value={aiProvider}
+              onChange={(e) => {
+                if (!isAiProvider(e.target.value)) return;
+                setAiProvider(e.target.value);
+                setAiModel(AI_PROVIDER_OPTIONS.find((provider) => provider.id === e.target.value)?.defaultModel ?? "");
+              }}
+              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+            >
+              {AI_PROVIDER_OPTIONS.map((provider) => (
+                <option key={provider.id} value={provider.id}>{provider.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground">Default model</label>
+            <input
+              value={aiModel}
+              onChange={(e) => setAiModel(e.target.value)}
+              placeholder="Enter the provider's model ID"
+              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+            />
+          </div>
+        </div>
+
+        {aiProvider === "openai_compatible" && (
+          <div className="mt-4">
+            <label className="mb-1.5 block text-sm font-medium text-foreground">OpenAI-compatible base URL</label>
+            <input
+              value={compatibleBaseUrl}
+              onChange={(e) => setCompatibleBaseUrl(e.target.value)}
+              placeholder="http://host.docker.internal:11434/v1"
+              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Use the provider's API base URL. For Ollama running on the host while the app uses Docker, use the host.docker.internal address shown.
+            </p>
           </div>
         )}
 
-        <div className="mt-4 flex gap-2">
-          <div className="relative flex-1">
-            <input
-              type={showApiKey ? "text" : "password"}
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-ant-..."
-              className="w-full rounded-lg border border-input bg-background px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-            />
-            <button
-              type="button"
-              onClick={() => setShowApiKey(!showApiKey)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+        <button
+          onClick={handleSaveAiSettings}
+          disabled={aiSettingsSaving}
+          className="mt-4 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {aiSettingsSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+          Save provider settings
+        </button>
+
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="text-sm font-medium text-card-foreground">Provider API keys</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Keys are encrypted at rest. Leave a key blank to keep the saved value.
+          </p>
+          <div className="mt-4 space-y-4">
+            {AI_PROVIDER_OPTIONS.map((provider) => (
+              <div key={provider.id} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+                <label className="text-sm font-medium text-foreground">{provider.keyLabel}</label>
+                <div>
+                  {maskedApiKeys[provider.id] && (
+                    <p className="mb-1 text-xs text-muted-foreground">
+                      Saved: <span className="font-mono">{maskedApiKeys[provider.id]}</span>
+                    </p>
+                  )}
+                  <input
+                    type="password"
+                    value={apiKeys[provider.id]}
+                    onChange={(e) => setApiKeys((current) => ({ ...current, [provider.id]: e.target.value }))}
+                    placeholder={maskedApiKeys[provider.id] ? "Leave blank to keep saved key" : "Enter API key"}
+                    className="w-full rounded-lg border border-input bg-background px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+                <button
+                  onClick={() => handleSaveApiKey(provider.id)}
+                  disabled={!apiKeys[provider.id].trim() || savingKeyFor === provider.id}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingKeyFor === provider.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save key
+                </button>
+              </div>
+            ))}
           </div>
-          <button
-            onClick={handleSaveApiKey}
-            disabled={!apiKey.trim() || apiKeySaving}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {apiKeySaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Check className="h-4 w-4" />
-            )}
-            Save
-          </button>
         </div>
 
-        {apiKeyMessage && (
+        {aiSettingsMessage && (
           <div
             className={cn(
               "mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm",
-              apiKeyMessage.type === "success"
+              aiSettingsMessage.type === "success"
                 ? "bg-success/10 text-success"
                 : "bg-destructive/10 text-destructive"
             )}
           >
-            {apiKeyMessage.type === "success" ? (
+            {aiSettingsMessage.type === "success" ? (
               <Check className="h-4 w-4" />
             ) : (
               <AlertCircle className="h-4 w-4" />
             )}
-            {apiKeyMessage.text}
+            {aiSettingsMessage.text}
           </div>
         )}
       </section>

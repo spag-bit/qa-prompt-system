@@ -1,0 +1,2 @@
+ALTER TABLE "sessions" ADD COLUMN "ai_provider" varchar(30) DEFAULT 'anthropic' NOT NULL;--> statement-breakpoint
+ALTER TABLE "sessions" ADD COLUMN "ai_model" varchar(100) DEFAULT 'claude-sonnet-4-20250514' NOT NULL;

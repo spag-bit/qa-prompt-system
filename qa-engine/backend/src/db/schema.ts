@@ -38,6 +38,8 @@ export const sessions = pgTable(
     roleCode: varchar("role_code", { length: 10 }).notNull(),
     workflowCode: varchar("workflow_code", { length: 15 }).notNull(),
     systemPrompt: text("system_prompt").notNull(),
+    aiProvider: varchar("ai_provider", { length: 30 }).notNull().default("anthropic"),
+    aiModel: varchar("ai_model", { length: 100 }).notNull().default("claude-sonnet-4-20250514"),
     status: varchar("status", { length: 20 }).notNull().default("active"),
     messageCount: integer("message_count").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

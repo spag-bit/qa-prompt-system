@@ -18,6 +18,9 @@ import { encrypt, decrypt } from "../../lib/crypto.js";
 /** Keys that must be encrypted at rest. */
 const ENCRYPTED_KEYS = new Set([
   "anthropic_api_key",
+  "openai_api_key",
+  "google_api_key",
+  "openai_compatible_api_key",
   "jira_api_token",
   "jenkins_api_token",
   "gitlab_api_token",

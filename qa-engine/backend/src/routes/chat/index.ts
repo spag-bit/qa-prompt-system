@@ -1,5 +1,5 @@
 /**
- * Chat routes — streaming conversation with Claude via Anthropic SDK.
+ * Chat routes — streaming conversation with a configured AI provider.
  *
  * Routes:
  *   POST /api/chat/:sessionId — Send user message, stream assistant response (SSE).
@@ -12,17 +12,12 @@
 
 import type { FastifyInstance } from "fastify";
 import { Type } from "@sinclair/typebox";
-import Anthropic from "@anthropic-ai/sdk";
 import { eq, asc, sql } from "drizzle-orm";
 import { sessions, messages, settings } from "../../db/schema.js";
 import { NotFoundError, ValidationError } from "../../lib/errors.js";
 import { decrypt } from "../../lib/crypto.js";
-
-/** Max tokens for Claude response. */
-const MAX_TOKENS = 8192;
-
-/** Claude model to use. */
-const CLAUDE_MODEL = "claude-sonnet-4-20250514";
+import { AI_PROVIDERS, isAiProvider } from "../../lib/ai-providers.js";
+import { streamCompletion } from "../../services/ai-provider.js";
 
 export default async function chatRoutes(fastify: FastifyInstance): Promise<void> {
   /**
@@ -63,27 +58,59 @@ export default async function chatRoutes(fastify: FastifyInstance): Promise<void
         throw new ValidationError("Cannot send messages to an archived session");
       }
 
-      // ── 2. Retrieve API key from settings ──
-      const apiKeyResult = await fastify.db
-        .select()
-        .from(settings)
-        .where(eq(settings.key, "anthropic_api_key"))
-        .limit(1);
-
-      const apiKeySetting = apiKeyResult[0];
-      if (!apiKeySetting) {
-        throw new ValidationError(
-          "Anthropic API key not configured. Go to Settings to add your API key."
-        );
+      // ── 2. Resolve the provider and its credentials ──
+      if (!isAiProvider(session.aiProvider)) {
+        throw new ValidationError(`Unsupported AI provider '${session.aiProvider}'.`);
       }
 
-      let apiKey: string;
-      try {
-        apiKey = apiKeySetting.isEncrypted
-          ? decrypt(apiKeySetting.value, fastify.config.APP_ENCRYPTION_SECRET)
-          : apiKeySetting.value;
-      } catch {
-        throw new ValidationError("Failed to decrypt API key. Please re-save it in Settings.");
+      const provider = session.aiProvider;
+      const providerConfig = AI_PROVIDERS[provider];
+      const model = session.aiModel.trim();
+      if (!model) {
+        throw new ValidationError("The session has no model configured.");
+      }
+
+      let apiKey: string | null = null;
+      if (providerConfig.apiKeySetting) {
+        const apiKeyResult = await fastify.db
+          .select()
+          .from(settings)
+          .where(eq(settings.key, providerConfig.apiKeySetting))
+          .limit(1);
+
+        const apiKeySetting = apiKeyResult[0];
+        if (!apiKeySetting && providerConfig.requiresApiKey) {
+          throw new ValidationError(
+            `${providerConfig.label} API key is not configured. Add it in Settings.`
+          );
+        }
+
+        if (apiKeySetting) {
+          try {
+            apiKey = apiKeySetting.isEncrypted
+              ? decrypt(apiKeySetting.value, fastify.config.APP_ENCRYPTION_SECRET)
+              : apiKeySetting.value;
+          } catch {
+            throw new ValidationError(
+              `Failed to decrypt the ${providerConfig.label} API key. Please re-save it in Settings.`
+            );
+          }
+        }
+      }
+
+      let baseUrl: string | undefined;
+      if (provider === "openai_compatible") {
+        const baseUrlResult = await fastify.db
+          .select()
+          .from(settings)
+          .where(eq(settings.key, "openai_compatible_base_url"))
+          .limit(1);
+        baseUrl = baseUrlResult[0]?.value;
+        if (!baseUrl) {
+          throw new ValidationError(
+            "OpenAI-compatible base URL is not configured. Set it in Settings."
+          );
+        }
       }
 
       // ── 3. Save user message ──
@@ -112,12 +139,10 @@ export default async function chatRoutes(fastify: FastifyInstance): Promise<void
         .where(eq(messages.sessionId, sessionId))
         .orderBy(asc(messages.createdAt));
 
-      // Build Anthropic messages array
-      const anthropicMessages: Array<{ role: "user" | "assistant"; content: string }> =
-        history.map((m) => ({
-          role: m.role as "user" | "assistant",
-          content: m.content,
-        }));
+      const conversation = history.map((message) => ({
+        role: message.role as "user" | "assistant",
+        content: message.content,
+      }));
 
       // ── 5. Set up SSE response ──
       reply.raw.writeHead(200, {
@@ -132,43 +157,33 @@ export default async function chatRoutes(fastify: FastifyInstance): Promise<void
         `event: user_message\ndata: ${JSON.stringify({ message: userMessage })}\n\n`
       );
 
-      // ── 6. Stream from Claude ──
-      const client = new Anthropic({ apiKey });
-
+      // ── 6. Stream from the selected provider ──
       let fullContent = "";
 
       try {
-        const stream = client.messages.stream({
-          model: CLAUDE_MODEL,
-          max_tokens: MAX_TOKENS,
-          system: session.systemPrompt,
-          messages: anthropicMessages,
-        });
-
-        for await (const event of stream) {
-          if (event.type === "content_block_delta") {
-            const delta = event.delta;
-            if ("text" in delta) {
-              fullContent += delta.text;
-              reply.raw.write(
-                `event: delta\ndata: ${JSON.stringify({ content: delta.text })}\n\n`
-              );
-            }
+        const tokenCount = await streamCompletion(
+          {
+            provider,
+            model,
+            apiKey,
+            baseUrl,
+            systemPrompt: session.systemPrompt,
+            messages: conversation,
+          },
+          (text) => {
+            fullContent += text;
+            reply.raw.write(`event: delta\ndata: ${JSON.stringify({ content: text })}\n\n`);
           }
-        }
+        );
 
         // ── 7. Save assistant message ──
-        const finalMessage = await stream.finalMessage();
-        const tokenCount =
-          (finalMessage.usage?.output_tokens ?? 0);
-
         const [assistantMessage] = await fastify.db
           .insert(messages)
           .values({
             sessionId,
             role: "assistant",
             content: fullContent,
-            tokenCount,
+            tokenCount: tokenCount ?? undefined,
           })
           .returning();
 

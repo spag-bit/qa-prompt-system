@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Chat session page — streaming conversation with Claude.
+ * Chat session page — streaming conversation with the session's AI provider.
  *
  * Features:
  *   - Session header with role/workflow info
@@ -30,6 +30,7 @@ import { useChat } from "@/hooks/use-chat";
 import { useChatStore } from "@/stores/chat-store";
 import { useApi } from "@/hooks/use-api";
 import { ROLES, WORKFLOWS } from "@/lib/constants";
+import { AI_PROVIDER_OPTIONS } from "@/lib/ai-providers";
 import type { Session, Message } from "@/types/domain";
 
 export default function ChatSessionPage() {
@@ -145,7 +146,9 @@ export default function ChatSessionPage() {
             {session?.title ?? "Loading..."}
           </h1>
           <p className="truncate text-xs text-muted-foreground">
-            {roleName} &middot; {workflowName}
+            {roleName} &middot; {workflowName} &middot;{" "}
+            {AI_PROVIDER_OPTIONS.find((provider) => provider.id === session?.aiProvider)?.label ?? session?.aiProvider}
+            {" / "}{session?.aiModel}
           </p>
         </div>
 
@@ -196,7 +199,8 @@ export default function ChatSessionPage() {
                 Start the conversation by sending a message.
               </p>
               <p className="mt-1 text-xs text-muted-foreground/60">
-                Claude is configured as <strong>{roleName}</strong> following the{" "}
+                {AI_PROVIDER_OPTIONS.find((provider) => provider.id === session?.aiProvider)?.label ?? session?.aiProvider}
+                {" is configured as "}<strong>{roleName}</strong> following the{" "}
                 <strong>{workflowName}</strong> workflow.
               </p>
             </div>

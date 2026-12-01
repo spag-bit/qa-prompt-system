@@ -2,6 +2,8 @@
  * Frontend domain types — mirrors backend API response shapes.
  */
 
+import type { AiProvider } from "@/lib/ai-providers";
+
 export interface Module {
   id: string;
   category: string;
@@ -29,6 +31,8 @@ export interface Session {
   title: string;
   roleCode: string;
   workflowCode: string;
+  aiProvider: AiProvider;
+  aiModel: string;
   status: "active" | "archived";
   messageCount: number;
   createdAt: string;

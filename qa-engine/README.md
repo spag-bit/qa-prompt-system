@@ -32,8 +32,21 @@ the prompt modules if the database is empty, and then starts the API and UI.
 Open <http://localhost:3000>. The API health check is at
 <http://localhost:4000/api/health>.
 
-Add your Anthropic API key in the app's **Settings** page before starting a
-chat session.
+Add an API key for your chosen provider in the app's **Settings** page before
+starting a chat session.
+
+## AI providers
+
+The chat supports Anthropic, OpenAI, Google Gemini, and OpenAI-compatible
+Chat Completions endpoints. Add credentials in **Settings**, then choose the
+provider and model for each new session. The Settings page also sets the
+default for new sessions.
+
+Enter the model ID accepted by your provider. For an OpenAI-compatible service,
+set its API base URL in Settings; the engine appends `/chat/completions` and
+expects server-sent event streaming. For Ollama running on the host while the
+engine runs in Docker, use `http://host.docker.internal:11434/v1`. Local
+endpoints can omit an API key.
 
 ## Common commands
 
