@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: qa_engine
       POSTGRES_USER: qa_user
-      POSTGRES_PASSWORD: qa_local_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in qa-engine/.env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,12 +25,16 @@ services:
       NODE_ENV: development
       HOST: 0.0.0.0
       PORT: 4000
-      DATABASE_URL: postgresql://qa_user:qa_local_password@db:5432/qa_engine
-      APP_ENCRYPTION_SECRET: local-dev-secret-change-in-prod-minimum-32-chars
-      CORS_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://qa_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in qa-engine/.env}@db:5432/qa_engine
+      APP_ENCRYPTION_SECRET: ${APP_ENCRYPTION_SECRET:?Set APP_ENCRYPTION_SECRET in qa-engine/.env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
     depends_on:
       db:
         condition: service_healthy
+    command:
+      - sh
+      - -c
+      - npm run db:migrate && npm run db:seed-if-empty && npm run dev
     volumes:
       - ./backend/src:/app/src
       - ../qa-prompt-system:/qa-prompt-system:ro
@@ -39,6 +43,16 @@ services:
         - action: sync
           path: ./backend/src
           target: /app/src
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4000/api/health').then(r=>r.json()).then(d=>process.exit(d.status==='ok'?0:1)).catch(()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   frontend:
     build: ./frontend
@@ -48,7 +62,8 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:4000
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

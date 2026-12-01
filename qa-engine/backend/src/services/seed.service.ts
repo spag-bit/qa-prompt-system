@@ -38,6 +38,7 @@ const QA_PROMPT_SYSTEM_ROOT = resolve(
   "..",
   "..",
   "..",
+  "..",
   "qa-prompt-system"
 );
 
@@ -83,12 +84,7 @@ async function discoverModules(
     filePath: string;
   }>
 > {
-  let entries: string[];
-  try {
-    entries = await readdir(dirPath);
-  } catch {
-    return [];
-  }
+  const entries = await readdir(dirPath);
 
   const mdFiles = entries.filter((f) => extname(f) === ".md");
   const results = [];
@@ -137,21 +133,17 @@ export async function seedModules(
     filePath: string;
   }> = [];
 
-  try {
-    const templateContent = await readFile(
-      resolve(QA_PROMPT_SYSTEM_ROOT, "master_template.txt"),
-      "utf-8"
-    );
-    specialModules.push({
-      category: "context",
-      slug: "master_template",
-      name: "Master Template",
-      content: templateContent,
-      filePath: "master_template.txt",
-    });
-  } catch {
-    // master_template.txt not found — skip
-  }
+  const templateContent = await readFile(
+    resolve(QA_PROMPT_SYSTEM_ROOT, "master_template.txt"),
+    "utf-8"
+  );
+  specialModules.push({
+    category: "context",
+    slug: "master_template",
+    name: "Master Template",
+    content: templateContent,
+    filePath: "master_template.txt",
+  });
 
   // Discover modules from all directories
   const allModules = [...specialModules];

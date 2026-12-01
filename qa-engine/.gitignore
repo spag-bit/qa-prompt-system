@@ -36,7 +36,3 @@ coverage/
 
 # Docker volumes
 pgdata/
-
-# Generated
-backend/src/db/migrations/*.sql
-!backend/src/db/migrations/.gitkeep

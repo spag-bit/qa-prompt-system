@@ -33,6 +33,7 @@ const QA_PROMPT_SYSTEM_ROOT = resolve(
   "..",
   "..",
   "..",
+  "..",
   "qa-prompt-system"
 );
 
