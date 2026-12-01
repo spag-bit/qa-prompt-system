@@ -24,6 +24,7 @@ import chatRoutes from "./routes/chat/index.js";
 import dashboardRoutes from "./routes/dashboard/index.js";
 import integrationRoutes from "./routes/integrations/index.js";
 import exportRoutes from "./routes/export/index.js";
+import automationRoutes from "./routes/automation/index.js";
 
 /**
  * Build and configure the Fastify server instance.
@@ -83,6 +84,7 @@ async function buildServer() {
 
   await server.register(integrationRoutes);
   await server.register(exportRoutes);
+  await server.register(automationRoutes);
 
   return server;
 }

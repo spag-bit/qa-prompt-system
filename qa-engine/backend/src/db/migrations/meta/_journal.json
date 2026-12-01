@@ -15,6 +15,20 @@
       "when": 1796102879320,
       "tag": "0001_modern_redwing",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796103964234,
+      "tag": "0002_stale_omega_red",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796104430356,
+      "tag": "0003_stormy_mystique",
+      "breakpoints": true
     }
   ]
 }

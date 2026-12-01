@@ -16,6 +16,21 @@ services:
       timeout: 5s
       retries: 5
 
+  browser:
+    image: mcr.microsoft.com/playwright:v1.61.0-noble
+    container_name: qa-engine-browser
+    init: true
+    command: ["npx", "-y", "playwright@1.61.0", "run-server", "--port", "3000", "--host", "0.0.0.0"]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const net=require('net');const s=net.connect(3000,'127.0.0.1',()=>{s.end();process.exit(0)}).on('error',()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build: ./backend
     container_name: qa-engine-backend
@@ -28,8 +43,11 @@ services:
       DATABASE_URL: postgresql://qa_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in qa-engine/.env}@db:5432/qa_engine
       APP_ENCRYPTION_SECRET: ${APP_ENCRYPTION_SECRET:?Set APP_ENCRYPTION_SECRET in qa-engine/.env}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      PLAYWRIGHT_WS_ENDPOINT: ws://browser:3000/
     depends_on:
       db:
+        condition: service_healthy
+      browser:
         condition: service_healthy
     command:
       - sh

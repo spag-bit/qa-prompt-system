@@ -25,6 +25,7 @@ import {
   uniqueIndex,
   jsonb,
 } from "drizzle-orm/pg-core";
+import type { AutomationStep, AutomationStepResult } from "../lib/automation.js";
 
 // ──────────────────────────────────────────────
 // Sessions
@@ -215,5 +216,64 @@ export const exportHistory = pgTable(
   },
   (table) => [
     index("idx_exports_type").on(table.artifactType, table.createdAt),
+  ]
+);
+
+// ──────────────────────────────────────────────
+// Test Automation
+// ──────────────────────────────────────────────
+
+export const testCases = pgTable(
+  "test_cases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: varchar("title", { length: 200 }).notNull(),
+    baseUrl: varchar("base_url", { length: 2048 }).notNull(),
+    instructions: text("instructions").notNull(),
+    isAutomated: boolean("is_automated").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_test_cases_updated").on(table.updatedAt)]
+);
+
+export const automationScripts = pgTable(
+  "automation_scripts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    testCaseId: uuid("test_case_id")
+      .notNull()
+      .references(() => testCases.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 30 }).notNull(),
+    model: varchar("model", { length: 100 }).notNull(),
+    code: text("code").notNull(),
+    steps: jsonb("steps").$type<AutomationStep[]>().notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    revision: integer("revision").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_automation_scripts_case").on(table.testCaseId, table.createdAt),
+  ]
+);
+
+export const automationRuns = pgTable(
+  "automation_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scriptId: uuid("script_id")
+      .notNull()
+      .references(() => automationScripts.id, { onDelete: "cascade" }),
+    scriptRevision: integer("script_revision").notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("queued"),
+    results: jsonb("results").$type<AutomationStepResult[]>(),
+    error: text("error"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_automation_runs_script").on(table.scriptId, table.createdAt),
   ]
 );

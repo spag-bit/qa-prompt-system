@@ -3,7 +3,7 @@
 /**
  * Left navigation sidebar.
  *
- * Links: Dashboard, Sessions, Modules, Assembly, Integrations, Export, Settings
+ * Links: Dashboard, Sessions, Modules, Automation, Assembly, Integrations, Export, Settings
  * Collapsible: icon-only mode when collapsed.
  */
 
@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Beaker,
+  Play,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
@@ -36,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Sessions",     href: "/sessions",     icon: MessageSquare },
   { label: "New Session",  href: "/session",      icon: Beaker },
   { label: "Modules",      href: "/modules",      icon: FileText },
+  { label: "Automation",   href: "/automation",   icon: Play },
   { label: "Assembly",     href: "/assembly",     icon: Layers },
   { label: "Integrations", href: "/integrations", icon: Plug },
   { label: "Export",       href: "/export",       icon: Download },

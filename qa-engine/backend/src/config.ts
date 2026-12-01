@@ -14,6 +14,7 @@ export const EnvSchema = Type.Object({
   DATABASE_URL: Type.String(),
   APP_ENCRYPTION_SECRET: Type.String({ minLength: 32 }),
   CORS_ORIGIN: Type.String({ default: "http://localhost:3000" }),
+  PLAYWRIGHT_WS_ENDPOINT: Type.Optional(Type.String()),
 });
 
 export type EnvConfig = Static<typeof EnvSchema>;

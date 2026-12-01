@@ -28,7 +28,8 @@ docker compose up --build
 ```
 
 On startup, Compose waits for PostgreSQL, applies pending migrations, imports
-the prompt modules if the database is empty, and then starts the API and UI.
+the prompt modules if the database is empty, starts the Chromium browser service,
+and then starts the API and UI.
 Open <http://localhost:3000>. The API health check is at
 <http://localhost:4000/api/health>.
 
@@ -47,6 +48,18 @@ set its API base URL in Settings; the engine appends `/chat/completions` and
 expects server-sent event streaming. For Ollama running on the host while the
 engine runs in Docker, use `http://host.docker.internal:11434/v1`. Local
 endpoints can omit an API key.
+
+## Test automation
+
+Open **Automation** to add a test case with its target URL and plain-language
+instructions. Generate a reviewed Playwright step plan with your default AI
+provider, run it in headless Chromium, and approve a passing script to mark the
+case automated. Runs and per-step results are retained in the database.
+Automation executes only supported browser actions from a validated step plan;
+it does not run arbitrary generated JavaScript. Use this feature only against
+applications you are authorized to test. Docker Compose starts the isolated
+browser service; for local backend development, set `PLAYWRIGHT_WS_ENDPOINT`
+to a compatible Playwright browser server.
 
 ## Common commands
 
