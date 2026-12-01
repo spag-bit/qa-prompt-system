@@ -30,6 +30,7 @@ Note: 'pse' (Performance & Security Engineer) is DEPRECATED. Use 'pe' or 'se'.
 """
 
 import argparse
+import re
 from datetime import date
 from pathlib import Path
 
@@ -77,6 +78,8 @@ WORKFLOWS = {
 # ---------------------------------------------------------------------------
 
 ROOT = Path(__file__).parent
+
+PLACEHOLDER_RE = re.compile(r"\{[a-z_]+\}")
 
 
 def read(relative_path: str) -> str:
@@ -129,10 +132,9 @@ def assemble_prompt(role_code: str, workflow_code: str) -> str:
         "{integration_points}":   read("integration/integration_points.md"),
     }
 
-    for placeholder, content in replacements.items():
-        template = template.replace(placeholder, content)
-
-    return template
+    # Single pass: injected module content is never re-scanned, so literal
+    # {placeholder} text inside a module (e.g. code samples) is left intact.
+    return PLACEHOLDER_RE.sub(lambda m: replacements.get(m.group(0), m.group(0)), template)
 
 
 # ---------------------------------------------------------------------------

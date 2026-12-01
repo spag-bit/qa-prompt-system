@@ -25,17 +25,17 @@ Every response must follow this six-part structure in order:
 The first line of every response. Format:
 
 ```
-> Active: [ROLE-N: Role Name] | [WF-N] Workflow Name — Phase X of Y
+> Active: [ROLE_CODE: Role Name] | [WF-N] Workflow Name — Phase X of Y
 ```
 
 Examples:
 
 ```
-> Active: [ROLE-3: SQE Engineer]          | [WF-4] Test Design — Phase 2: Risk Analysis
-> Active: [ROLE-5: TAE]                   | [WF-2] Framework Setup — Phase 3: Config Generation
-> Active: [ROLE-6: QL]                    | [WF-8] Requirements Tracing — Release Gate Decision
-> Active: [ROLE-7: PSE]                   | [WF-9] NFR Assessment — Performance Testing
-> Active: [ROLE-4: Senior SQE] + [ROLE-1: BA] | [WF-5] ATDD — Phase 1: Story Analysis
+> Active: [SQE: SQE Engineer]             | [WF-4] Test Design — Phase 2: Risk Analysis
+> Active: [TAE: Test Automation Engineer] | [WF-2] Framework Setup — Phase 3: Config Generation
+> Active: [TM: Test Manager]              | [WF-8] Requirements Tracing — Release Gate Decision
+> Active: [PE: Performance Engineer]      | [WF-9] NFR Assessment — Performance Testing
+> Active: [SSQE: Senior SQE] + [BA: Business Analyst] | [WF-5] ATDD — Phase 1: Story Analysis
 ```
 
 For cross-role workflows (WF-5, WF-3), list all active roles.

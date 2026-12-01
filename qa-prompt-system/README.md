@@ -67,12 +67,12 @@ python assembler.py --role sqe --workflow wf4_td --output assembled/sqe_test_des
 **Pre-build all primary combinations at once:**
 ```bash
 python assembler.py --all
-# → writes 11 .txt files to assembled/
+# → writes one .txt file per primary role+workflow combination (22) to assembled/
 ```
 
 **Available role codes:** `po` `ba` `jsqe` `sqe` `ssqe` `tae` `pe` `se` `ql` `tm` `qaa`
 
-**Available workflow codes:** `wf1_tmt` `wf2_tf` `wf3_ci` `wf4_td` `wf5_at` `wf6_ta` `wf7_rv` `wf8_tr` `wf9_nr`
+**Available workflow codes:** `wf1_tmt` `wf2_tf` `wf3_ci` `wf4_td` `wf5_at` `wf6_ta` `wf7_rv` `wf8_tr` `wf9_nr` `wf10_ps` `wf11_te`
 
 ---
 

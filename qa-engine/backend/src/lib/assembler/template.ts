@@ -119,10 +119,7 @@ export function substituteTemplate(
     "{integration_points}":   sources.integrationPoints,
   };
 
-  let result = template;
-  for (const [placeholder, content] of Object.entries(replacements)) {
-    result = result.replaceAll(placeholder, content);
-  }
-
-  return result;
+  // Single pass: injected module content is never re-scanned, so literal
+  // {placeholder} text inside a module (e.g. code samples) is left intact.
+  return template.replace(/\{[a-z_]+\}/g, (match) => replacements[match] ?? match);
 }

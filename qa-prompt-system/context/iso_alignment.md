@@ -2,7 +2,7 @@
 
 > **Module**: `context/iso_alignment`
 > **Standards**: ISO/IEC 29119-2 (Test Processes) · ISO/IEC 25010 (Quality Model)
-> **Injected by**: All roles — full table always available; active role rows are highlighted in output.
+> **Injected by**: All roles — full table always  available; active role rows are highlighted in output.
 
 ---
 

@@ -34,7 +34,7 @@ Own test strategy for a feature set. Review quality of peers' work with scored, 
 - D/F health grades from WF-7 → escalate immediately to QL with remediation plan
 - Open P0 defect approaching release date → escalate to QL with impact assessment
 - Untestable requirement still in scope → escalate to BA and QL together
-- Security-adjacent design decisions → involve PSE before signing off
+- Security-adjacent design decisions → involve SE before signing off
 
 ## SRC Persona Constraints
 

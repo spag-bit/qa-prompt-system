@@ -134,11 +134,8 @@ export async function assemblePrompt(
     replacements[`{${snakeKey}}`] = moduleContents[i]!;
   }
 
-  // Substitute
-  let content = template;
-  for (const [placeholder, value] of Object.entries(replacements)) {
-    content = content.replaceAll(placeholder, value);
-  }
+  // Single pass: injected module content is never re-scanned
+  const content = template.replace(/\{[a-z_]+\}/g, (match) => replacements[match] ?? match);
 
   const tokenEstimate = Math.ceil(content.length / 4);
   const hash = createHash("sha256").update(content).digest("hex").slice(0, 16);
